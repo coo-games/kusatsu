@@ -9,6 +9,7 @@
         body, html { width: 100%; height: 100%; overflow: hidden; background-color: #000; font-family: sans-serif; }
         #game-container { position: relative; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
         .media-content { width: 100%; height: 100%; object-fit: contain; position: absolute; top: 0; left: 0; z-index: 1; }
+        .media-content.portrait-video { object-fit: cover; }
         #date-badge { position: absolute; top: 20px; right: 20px; z-index: 15; color: rgba(255,255,255,0.7); font-size: 14px; font-weight: bold; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); display: none; }
         #text-window { position: absolute; bottom: 40px; left: 0; width: 100%; padding: 20px; z-index: 10; text-align: center; pointer-events: none; text-shadow: 1px 1px 4px rgba(0,0,0,0.8), -1px -1px 4px rgba(0,0,0,0.8); }
         #text-content { color: #fff; font-size: 18px; font-weight: bold; letter-spacing: 1px; white-space: pre-line; }
@@ -42,7 +43,7 @@
         { type: "image", src: "2026-06-25 17.01.07_5.jpeg", text: "ここが湯畑か～" },
         { type: "image", src: "2026-06-25 17.01.08_2.jpeg", text: "くさいな～" },
         { type: "image", src: "2026-06-25 17.01.14_2.jpeg", text: "あ、猫だ。追いかけよ", hasBranch: true },
-        { type: "video", src: "草津猫.mp4", text: "", isBranchPath: true, hasStopBtn: true },
+        { type: "video", src: "草津猫.mp4", text: "", isBranchPath: true, hasStopBtn: true, isPortraitVideo: true },
         { type: "image", src: "2026-06-25 17.01.15.jpeg", text: "たぬもう！" },
         { type: "image", src: "2026-06-25 17.01.08.jpeg", text: "夜ごはんうまとう" },
         { type: "image", src: "2026-06-25 17.01.09_1.jpeg", text: "をー" },
@@ -103,8 +104,9 @@
             mediaArea.innerHTML = `<img src="${scene.src}" class="media-content">`;
         } else if (scene.type === "video") {
             const loopAttr = scene.isTitle ? "loop" : "";
-            const muteAttr = scene.isTitle ? "muted" : "";
-            mediaArea.innerHTML = `<video id="video-player" src="${scene.src}" class="media-content" autoplay playsinline ${loopAttr} ${muteAttr}></video>`;
+            const muteAttr = "muted"; 
+            const videoClass = scene.isPortraitVideo ? "media-content portrait-video" : "media-content";
+            mediaArea.innerHTML = `<video id="video-player" src="${scene.src}" class="${videoClass}" autoplay playsinline ${loopAttr} ${muteAttr}></video>`;
             
             if (scene.isTitle) {
                 titleVideoElement = document.getElementById("video-player");
@@ -145,9 +147,6 @@
 
     function handleTap() {
         if (scenario[currentIdx].isTitle) {
-            if (titleVideoElement) {
-                titleVideoElement.muted = false;
-            }
             return;
         }
 
