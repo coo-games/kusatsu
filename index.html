@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kusatsu Album</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html { width: 100%; height: 100%; overflow: hidden; background-color: #000; font-family: sans-serif; }
+        #game-container { position: relative; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+        .media-content { width: 100%; height: 100%; object-fit: contain; position: absolute; top: 0; left: 0; z-index: 1; }
+        #date-badge { position: absolute; top: 20px; right: 20px; z-index: 15; color: rgba(255,255,255,0.7); font-size: 14px; font-weight: bold; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); display: none; }
+        #text-window { position: absolute; bottom: 40px; left: 0; width: 100%; padding: 20px; z-index: 10; text-align: center; pointer-events: none; text-shadow: 1px 1px 4px rgba(0,0,0,0.8), -1px -1px 4px rgba(0,0,0,0.8); }
+        #text-content { color: #fff; font-size: 18px; font-weight: bold; letter-spacing: 1px; white-space: pre-line; }
+        #title-text { position: absolute; top: 20%; left: 0; width: 100%; padding: 20px; z-index: 10; text-align: center; color: #fff; font-size: 24px; font-weight: bold; letter-spacing: 2px; line-height: 1.6; text-shadow: 2px 2px 6px rgba(0,0,0,0.9), -2px -2px 6px rgba(0,0,0,0.9); pointer-events: none; }
+        #start-btn, #cat-btn, #stop-btn { position: absolute; z-index: 20; padding: 12px 24px; font-size: 16px; background-color: rgba(255,255,255,0.9); border: none; border-radius: 25px; cursor: pointer; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        #start-btn { bottom: 15%; left: 50%; transform: translateX(-50%); }
+        #cat-btn { bottom: 20%; left: 50%; transform: translateX(-50%); display: none; }
+        #stop-btn { bottom: 20%; left: 50%; transform: translateX(-50%); display: none; }
+    </style>
+</head>
+<body>
+
+<div id="game-container" onclick="handleTap()">
+    <div id="media-area"></div>
+    <div id="date-badge">2026.06.24 - 06.25</div>
+    <div id="title-text"></div>
+    <div id="text-window"><div id="text-content"></div></div>
+    <button id="start-btn" onclick="startGame(event)">草津に出発</button>
+    <button id="cat-btn" onclick="followCat(event)">猫を追いかける</button>
+    <button id="stop-btn" onclick="stopCat(event)">追いかけるのをやめる</button>
+</div>
+
+<audio id="bgm" src="kusatsu.mp3" loop></audio>
+
+<script>
+    const scenario = [
+        { type: "video", src: "title.mp4", text: "", isTitle: true, titleHeading: "2026.6.24\n草津にいってきたけろ" },
+        { type: "image", src: "2026-06-23 09.57.12.jpeg", text: "僕が行くよ", triggerBgm: true },
+        { type: "image", src: "2026-06-25 17.01.12_1.jpeg", text: "をー" },
+        { type: "image", src: "2026-06-25 17.01.06.jpeg", text: "赤羽でクロッカン" },
+        { type: "image", src: "2026-06-25 17.01.07_5.jpeg", text: "ここが湯畑か～" },
+        { type: "image", src: "2026-06-25 17.01.08_2.jpeg", text: "くさいな～" },
+        { type: "image", src: "2026-06-25 17.01.14_2.jpeg", text: "あ、猫だ。追いかけよ", hasBranch: true },
+        { type: "video", src: "草津猫.mp4", text: "", isBranchPath: true, hasStopBtn: true },
+        { type: "image", src: "2026-06-25 17.01.15.jpeg", text: "たぬもう！" },
+        { type: "image", src: "2026-06-25 17.01.08.jpeg", text: "夜ごはんうまとう" },
+        { type: "image", src: "2026-06-25 17.01.09_1.jpeg", text: "をー" },
+        { type: "image", src: "2026-06-25 17.01.12.jpeg", text: "着替える前" },
+        { type: "image", src: "2026-06-25 17.01.14.jpeg", text: "着替えた" },
+        { type: "image", src: "2026-06-25 17.01.14_3.jpeg", text: "これも" },
+        { type: "image", src: "2026-06-25 17.01.06_2.jpeg", text: "写真に写りこむめんこっこ" },
+        { type: "image", src: "2026-06-25 17.01.07.jpeg", text: "めんこっこ2" },
+        { type: "image", src: "2026-06-25 17.01.07_2.jpeg", text: "めんこっこ3" },
+        { type: "image", src: "2026-06-25 17.01.09_2.jpeg", text: "夜の湯畑" },
+        { type: "video", src: "2026-06-24 23.43.29.mp4", text: "いいな～" },
+        { type: "image", src: "2026-06-25 17.01.10_2.jpeg", text: "次の日" },
+        { type: "image", src: "2026-06-25 17.01.16.jpeg", text: "地蔵源泉" },
+        { type: "image", src: "2026-06-25 17.00.54.jpeg", text: "足湯" },
+        { type: "image", src: "2026-06-25 17.01.10.jpeg", text: "草津ゆいな" },
+        { type: "image", src: "2026-06-25 17.01.16_2.jpeg", text: "" },
+        { type: "image", src: "2026-06-25 17.01.11.jpeg", text: "帰りの草津・四万。また来よう。" },
+        { type: "end", src: "", text: "草津温泉旅行\n2026.06.24 - 06.25\n\nおしまい" }
+    ];
+
+    let currentIdx = 0;
+    let blockTap = true;
+    let stopTimer = null;
+    let titleVideoElement = null;
+
+    const mediaArea = document.getElementById("media-area");
+    const textContent = document.getElementById("text-content");
+    const titleText = document.getElementById("title-text");
+    const dateBadge = document.getElementById("date-badge");
+    const startBtn = document.getElementById("start-btn");
+    const catBtn = document.getElementById("cat-btn");
+    const stopBtn = document.getElementById("stop-btn");
+    const bgm = document.getElementById("bgm");
+
+    function renderScene() {
+        const scene = scenario[currentIdx];
+        textContent.innerText = scene.text;
+        
+        if (stopTimer) {
+            clearTimeout(stopTimer);
+            stopTimer = null;
+        }
+
+        if (scene.isTitle) {
+            titleText.innerText = scene.titleHeading;
+            titleText.style.display = "block";
+        } else {
+            titleText.style.display = "none";
+        }
+
+        if (scene.isTitle || scene.type === "end") {
+            dateBadge.style.display = "none";
+        } else {
+            dateBadge.style.display = "block";
+        }
+
+        if (scene.type === "image") {
+            mediaArea.innerHTML = `<img src="${scene.src}" class="media-content">`;
+        } else if (scene.type === "video") {
+            const loopAttr = scene.isTitle ? "loop" : "";
+            const muteAttr = scene.isTitle ? "muted" : "";
+            mediaArea.innerHTML = `<video id="video-player" src="${scene.src}" class="media-content" autoplay playsinline ${loopAttr} ${muteAttr}></video>`;
+            
+            if (scene.isTitle) {
+                titleVideoElement = document.getElementById("video-player");
+            }
+        } else if (scene.type === "end") {
+            mediaArea.innerHTML = "";
+        }
+
+        if (scene.triggerBgm) {
+            bgm.play().catch(() => {});
+        }
+
+        if (scene.hasBranch) {
+            catBtn.style.display = "block";
+            blockTap = true;
+        } else {
+            catBtn.style.display = "none";
+        }
+
+        if (scene.hasStopBtn) {
+            stopBtn.style.display = "none";
+            blockTap = true;
+            stopTimer = setTimeout(() => {
+                stopBtn.style.display = "block";
+            }, 7000);
+        } else {
+            stopBtn.style.display = "none";
+        }
+    }
+
+    function startGame(e) {
+        e.stopPropagation();
+        startBtn.style.display = "none";
+        blockTap = false;
+        currentIdx = 1;
+        renderScene();
+    }
+
+    function handleTap() {
+        if (scenario[currentIdx].isTitle) {
+            if (titleVideoElement) {
+                titleVideoElement.muted = false;
+            }
+            return;
+        }
+
+        if (blockTap) return;
+        if (scenario[currentIdx].hasBranch) return;
+        if (scenario[currentIdx].hasStopBtn) return;
+
+        currentIdx++;
+        if (currentIdx >= scenario.length) {
+            currentIdx = 0;
+            blockTap = true;
+            startBtn.style.display = "block";
+            bgm.pause();
+            bgm.currentTime = 0;
+        }
+        renderScene();
+    }
+
+    function followCat(e) {
+        e.stopPropagation();
+        catBtn.style.display = "none";
+        blockTap = false;
+        currentIdx = 7; 
+        renderScene();
+    }
+
+    function stopCat(e) {
+        e.stopPropagation();
+        stopBtn.style.display = "none";
+        blockTap = false;
+        currentIdx = 8;
+        renderScene();
+    }
+
+    renderScene();
+</script>
+
+</body>
+</html>
