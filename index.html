@@ -67,7 +67,6 @@
     let currentIdx = 0;
     let blockTap = true;
     let stopTimer = null;
-    let titleVideoElement = null;
 
     const mediaArea = document.getElementById("media-area");
     const textContent = document.getElementById("text-content");
@@ -102,14 +101,20 @@
 
         if (scene.type === "image") {
             mediaArea.innerHTML = `<img src="${scene.src}" class="media-content">`;
+            
+            // 重要：動画から「画像」に移った際、スマホに止められたBGMを強制的に安全に再開させる
+            if (currentIdx > 1) { 
+                bgm.play().catch(() => {});
+            }
         } else if (scene.type === "video") {
             const loopAttr = scene.isTitle ? "loop" : "";
-            const muteAttr = scene.isTitle ? "muted" : ""; 
             const videoClass = scene.isPortraitVideo ? "media-content portrait-video" : "media-content";
-            mediaArea.innerHTML = `<video id="video-player" src="${scene.src}" class="${videoClass}" autoplay playsinline ${loopAttr} ${muteAttr}></video>`;
             
-            if (scene.isTitle) {
-                titleVideoElement = document.getElementById("video-player");
+            mediaArea.innerHTML = `<video id="video-player" src="${scene.src}" class="${videoClass}" autoplay playsinline ${loopAttr} muted></video>`;
+            
+            const vPlayer = document.getElementById("video-player");
+            if (!scene.isTitle && vPlayer) {
+                vPlayer.muted = false; // 本編動画はミュートを解除して動画の音を優先
             }
         } else if (scene.type === "end") {
             mediaArea.innerHTML = "";
@@ -146,16 +151,17 @@
     }
 
     function handleTap() {
-        if (scenario[currentIdx].isTitle) {
-            if (titleVideoElement) {
-                titleVideoElement.muted = false;
-            }
+        const scene = scenario[currentIdx];
+        
+        if (scene.isTitle) {
+            const vPlayer = document.getElementById("video-player");
+            if (vPlayer) vPlayer.muted = false;
             return;
         }
 
         if (blockTap) return;
-        if (scenario[currentIdx].hasBranch) return;
-        if (scenario[currentIdx].hasStopBtn) return;
+        if (scene.hasBranch) return;
+        if (scene.hasStopBtn) return;
 
         currentIdx++;
         if (currentIdx >= scenario.length) {
@@ -180,8 +186,11 @@
         e.stopPropagation();
         stopBtn.style.display = "none";
         blockTap = false;
+        
+        // 「追いかけるのをやめる」を押して次の画像（インデックス8）に進む瞬間にもBGMを再開
         currentIdx = 8;
         renderScene();
+        bgm.play().catch(() => {});
     }
 
     renderScene();
