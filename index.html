@@ -104,7 +104,7 @@
             mediaArea.innerHTML = `<img src="${scene.src}" class="media-content">`;
         } else if (scene.type === "video") {
             const loopAttr = scene.isTitle ? "loop" : "";
-            const muteAttr = "muted"; 
+            const muteAttr = scene.isTitle ? "muted" : ""; 
             const videoClass = scene.isPortraitVideo ? "media-content portrait-video" : "media-content";
             mediaArea.innerHTML = `<video id="video-player" src="${scene.src}" class="${videoClass}" autoplay playsinline ${loopAttr} ${muteAttr}></video>`;
             
@@ -147,6 +147,9 @@
 
     function handleTap() {
         if (scenario[currentIdx].isTitle) {
+            if (titleVideoElement) {
+                titleVideoElement.muted = false;
+            }
             return;
         }
 
